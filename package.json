@@ -1,0 +1,31 @@
+{
+  "name": "receiptwise",
+  "version": "1.0.0",
+  "description": "ReceiptWise — receipt capture for small trades (SparkKit).",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "node test/calculators.test.js && node test/receipt-sync.test.js && node test/partner.test.js",
+    "stage": "node scripts/stage-www.js",
+    "sync:ios": "npm run stage && npx cap sync ios",
+    "open:ios": "npx cap open ios"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sharma64/sparkkit.git"
+  },
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/sharma64/sparkkit/issues"
+  },
+  "homepage": "https://github.com/sharma64/sparkkit#readme",
+  "dependencies": {
+    "@capacitor/core": "^7.4.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.4",
+    "@capacitor/ios": "^7.4.4"
+  },
+  "private": true
+}

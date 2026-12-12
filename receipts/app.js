@@ -77,7 +77,10 @@ $('btn-clear-key').addEventListener('click', () => {
 const SRV_URL = 'receipts.serverUrl';
 const SRV_TOKEN = 'receipts.serverToken';
 const SRV_DELETES = 'receipts.pendingDeletes';
-const DEFAULT_SERVER_URL = `${location.origin}/api`;
+// In the browser the API sits behind the same origin; the native shell serves
+// the app from capacitor://localhost, where that default would be nonsense, so
+// there the server has to be entered in Settings before anything syncs.
+const DEFAULT_SERVER_URL = window.Capacitor ? '' : `${location.origin}/api`;
 
 const getServer = () => {
   const url = (localStorage.getItem(SRV_URL) || DEFAULT_SERVER_URL).replace(/\/+$/, '');
@@ -989,6 +992,6 @@ openDB().then(() => {
 });
 
 // ---- service worker (offline shell) ----------------------------------
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && !window.Capacitor) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
