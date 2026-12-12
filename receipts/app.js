@@ -80,7 +80,8 @@ const SRV_DELETES = 'receipts.pendingDeletes';
 // In the browser the API sits behind the same origin; the native shell serves
 // the app from capacitor://localhost, where that default would be nonsense, so
 // there the server has to be entered in Settings before anything syncs.
-const DEFAULT_SERVER_URL = window.Capacitor ? '' : `${location.origin}/api`;
+const NATIVE = !!window.Capacitor;
+const DEFAULT_SERVER_URL = NATIVE ? '' : `${location.origin}/api`;
 
 const getServer = () => {
   const url = (localStorage.getItem(SRV_URL) || DEFAULT_SERVER_URL).replace(/\/+$/, '');
@@ -106,7 +107,9 @@ async function serverFetch(path, opts = {}) {
   if (srv.token) headers.authorization = `Bearer ${srv.token}`;
   const res = await fetch(srv.url + path, {
     ...opts,
-    credentials: 'same-origin',
+    // The native shell talks to the server cross-origin, where a cookie would
+    // never be sent; it authenticates with the bearer token instead.
+    credentials: NATIVE ? 'omit' : 'same-origin',
     headers,
   });
   const body = await res.json().catch(() => null);
@@ -117,7 +120,7 @@ async function serverFetch(path, opts = {}) {
 async function refreshLoginState() {
   const srv = getServer();
   const el = $('login-status');
-  if (!srv || !el) return false;
+  if (NATIVE || !srv || !el) return false;
   try {
     const res = await fetch(srv.url + '/session', { credentials: 'same-origin' });
     const body = await res.json().catch(() => null);
@@ -543,6 +546,11 @@ function fillSelect(sel, values, current, labelFn = (v) => v) {
     values.map((v) => `<option value="${esc(v)}"${v === current ? ' selected' : ''}>${esc(labelFn(v))}</option>`).join('');
 }
 
+const auDate = (iso) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || '');
+};
+
 async function renderList() {
   await refreshCache();
   const months = [...new Set(cache.map((r) => monthKey(r.date)))];
@@ -572,10 +580,12 @@ async function renderList() {
   $('receipt-list').innerHTML = currentView.length
     ? currentView.map((r) => `
         <div class="r-row" data-id="${r.id}">
-          <img src="${r.thumb}" alt="" />
+          ${r.thumb
+            ? `<img src="${r.thumb}" alt="" />`
+            : '<span class="r-nothumb" aria-hidden="true">\u{1F9FE}</span>'}
           <div class="r-main">
             <div class="r-merchant">${esc(r.merchant)}</div>
-            <div class="r-meta">${esc(r.date || 'no date')} · ${esc(r.category)}</div>
+            <div class="r-meta">${esc(auDate(r.date) || 'no date')} · ${esc(r.category)}</div>
           </div>
           <div class="r-total">${money(r.total, r.currency)}</div>
         </div>`).join('')
@@ -596,11 +606,19 @@ let editing = null;
 function openDetail(id) {
   editing = cache.find((r) => r.id === id);
   if (!editing) return;
+  // Receipts filed from chat have no photo; an empty src draws a broken image.
   $('d-thumb').src = editing.thumb || '';
+  $('d-thumb').hidden = !editing.thumb;
   $('d-merchant').value = editing.merchant || '';
-  $('d-date').value = editing.date || '';
-  $('d-total').value = editing.total ?? '';
-  $('d-gst').value = editing.gst ?? '';
+  // Shown as text, not a date input: the field is read-only anyway, and a
+  // date input renders in the device's locale — US order on a phone set to
+  // the US — where this audience lodges in DD/MM/YYYY.
+  $('d-date').value = auDate(editing.date);
+  // Read-only, display only — nothing here is written back on save, so show
+  // the amounts the way a docket does rather than as bare JS numbers.
+  const amount = (v) => (Number.isFinite(v) ? v.toFixed(2) : '');
+  $('d-total').value = amount(editing.total);
+  $('d-gst').value = amount(editing.gst);
   $('d-cat').innerHTML = CATEGORIES.map((c) =>
     `<option${c === editing.category ? ' selected' : ''}>${c}</option>`).join('');
   $('d-payment').value = editing.payment_method || '';
@@ -709,7 +727,7 @@ async function renderItems() {
         <div class="i-row${r.excluded ? ' ignored' : ''}" data-ref="${r.ref}">
           <div class="i-main">
             <div class="i-desc">${r.qty ? `${r.qty}× ` : ''}${esc(r.description)}</div>
-            <div class="i-meta">${esc(r.date || 'no date')} · ${esc(r.merchant)} ${categoryChip(r)}</div>
+            <div class="i-meta">${esc(auDate(r.date) || 'no date')} · ${esc(r.merchant)} ${categoryChip(r)}</div>
           </div>
           <div class="i-amt">${r.amount === null ? '—' : money(r.amount, r.currency)}</div>
         </div>`).join('')
@@ -977,11 +995,31 @@ $('btn-wipe').addEventListener('click', async () => {
   alert('All receipts deleted.');
 });
 
+// Cookie sign-in only works when the app and the API share an origin, which
+// they do on the web and never in the native shell. Rather than offer a form
+// that cannot work there, swap the card over to the token.
+function applyNativeUi() {
+  if (!NATIVE) return;
+  const blurb = $('sync-blurb');
+  if (blurb) blurb.textContent =
+    'Extraction and storage run on your own server. Paste its address and access token below; '
+    + 'both stay on this phone and are re-used every time the app opens.';
+  const login = $('sync-login');
+  if (login) login.hidden = true;
+  const adv = $('token-advanced');
+  if (adv) adv.open = true;
+  const summary = $('token-summary');
+  if (summary) summary.textContent = 'Access token';
+  const tokenBlurb = $('token-blurb');
+  if (tokenBlurb) tokenBlurb.textContent = 'Issued by whoever runs your receipts server.';
+}
+
 // ---- init -----------------------------------------------------------
 openDB().then(() => {
+  applyNativeUi();
   $('set-server').value = localStorage.getItem(SRV_URL) || DEFAULT_SERVER_URL;
   $('set-token').value = localStorage.getItem(SRV_TOKEN) || '';
-  if ($('set-username')) $('set-username').value = localStorage.getItem('receipts.username') || 'sharma';
+  if ($('set-username')) $('set-username').value = localStorage.getItem('receipts.username') || '';
   $('set-key').value = getKey();
   refreshServerUi();
   refreshLoginState();
@@ -992,6 +1030,6 @@ openDB().then(() => {
 });
 
 // ---- service worker (offline shell) ----------------------------------
-if ('serviceWorker' in navigator && !window.Capacitor) {
+if ('serviceWorker' in navigator && !NATIVE) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

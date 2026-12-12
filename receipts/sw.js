@@ -1,10 +1,12 @@
 // Offline cache for the app shell (same pattern as the main SparkKit sw.js).
 // Network-first so updates land immediately; cache fallback for offline.
 // API calls to api.anthropic.com are never cached (cross-origin, and POST anyway).
-const CACHE = 'receiptwise-v10';
+const CACHE = 'receiptwise-v11';
 const ASSETS = [
   './',
   './index.html',
+  './privacy.html',
+  './support.html',
   './styles.css',
   './sync.js',
   './partner.js',

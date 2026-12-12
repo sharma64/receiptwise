@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1115" />
+  <title>ReceiptWise — Support</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="bolt" aria-hidden="true">&#129534;</span>
+      <span>ReceiptWise</span>
+    </div>
+    <span class="region">Support</span>
+  </header>
+
+  <main id="app">
+    <section class="screen">
+      <h1>Support</h1>
+      <p class="sub">ReceiptWise files receipts against a server you run or are given access to.</p>
+
+      <div class="card">
+        <p>Email <a href="mailto:hello@coastlineassistants.au">hello@coastlineassistants.au</a>.
+        Include what you tapped and what happened &mdash; please don't attach receipts.</p>
+      </div>
+
+      <h2 class="section-h">Getting started</h2>
+      <div class="card">
+        <p>Open <b>Settings</b> and enter the address of your receipts server
+        (it ends in <code>/api</code>) and the access token you were given.
+        Both are remembered, so you enter them once. Scanning stays switched
+        off until a server is connected &mdash; the app has nowhere to file a
+        receipt without one.</p>
+      </div>
+
+      <h2 class="section-h">Common problems</h2>
+      <div class="card">
+        <p><b>"No server connected"</b> &mdash; the server address or token is
+        missing or wrong. Check the address includes <code>https://</code> and
+        ends in <code>/api</code>.</p>
+        <p><b>A scan fails</b> &mdash; the server could not read that photo.
+        Retake it flat, in even light, with the total in frame.</p>
+        <p><b>A receipt filed elsewhere is missing</b> &mdash; pull
+        <b>Settings &rarr; Sync now</b>; receipts captured on other devices appear
+        after a sync.</p>
+        <p><b>An amount is wrong</b> &mdash; amounts are left exactly as they were
+        read, on purpose, so the record still matches the docket. Fix the
+        category and add a note; junk lines can be ignored rather than deleted.</p>
+      </div>
+
+      <h2 class="section-h">Your data</h2>
+      <div class="card">
+        <p>Receipts live on your server and are cached on the phone.
+        <b>Settings &rarr; Export</b> writes a CSV; <b>Delete all receipts</b>
+        clears the device cache. See the <a href="privacy.html">privacy policy</a>.</p>
+      </div>
+
+      <p class="clause">Review AI-extracted amounts before lodging.</p>
+      <p class="clause"><a href="./">&larr; Back to ReceiptWise</a></p>
+    </section>
+  </main>
+</body>
+</html>

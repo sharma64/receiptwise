@@ -90,6 +90,22 @@ Authorization: Bearer <SPARKKIT_RECEIPTS_TOKEN>
 
 The service should only bind to localhost or a private VPN/Tailscale interface. Do not expose it directly to the open internet.
 
+Browsers on the same vhost also have a cookie session (`POST /session/login`), which the PWA prefers so the token never has to be typed on a phone.
+
+## CORS
+
+The native iOS shell serves the app from `capacitor://localhost`, so its requests are cross-origin and need CORS; a browser on the same vhost never sends `Origin` and gets no CORS headers back.
+
+`SPARKKIT_RECEIPTS_ALLOWED_ORIGINS` is a comma-separated allowlist, defaulting to `capacitor://localhost,ionic://localhost`. An allowed origin gets `access-control-allow-origin` echoed on every response, and `OPTIONS` preflights are answered with `204`; any other origin is refused.
+
+There is deliberately no `access-control-allow-credentials`: the cookie session stays same-origin, and cross-origin callers authenticate with the bearer token. An allowed origin therefore cannot ride on somebody's browser session.
+
+```http
+OPTIONS /receipts
+Origin: capacitor://localhost
+→ 204, access-control-allow-origin: capacitor://localhost
+```
+
 ## Endpoints
 
 ### Health

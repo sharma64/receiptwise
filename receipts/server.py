@@ -59,6 +59,17 @@ TOKEN = os.environ.get("SPARKKIT_RECEIPTS_TOKEN", "")
 HOST = os.environ.get("SPARKKIT_RECEIPTS_HOST", "127.0.0.1")
 PORT = int(os.environ.get("SPARKKIT_RECEIPTS_PORT", "8787"))
 SESSION_COOKIE = "sparkkit_receipts_session"
+# The native iOS shell serves the app from capacitor://localhost, so its calls
+# here are cross-origin and need CORS. Browsers on the same vhost don't: they
+# never send Origin for same-origin requests and get no CORS headers back.
+# Token auth only — no Allow-Credentials, so the cookie session stays
+# same-origin and an allowed origin cannot ride on someone's browser session.
+ALLOWED_ORIGINS = tuple(
+    o.strip() for o in os.environ.get(
+        "SPARKKIT_RECEIPTS_ALLOWED_ORIGINS",
+        "capacitor://localhost,ionic://localhost",
+    ).split(",") if o.strip()
+)
 AUTH_FILE = Path(os.environ.get(
     "SPARKKIT_RECEIPTS_AUTH_FILE",
     Path.home() / ".openclaw" / "sparkkit-receipts-auth.json",
@@ -519,11 +530,22 @@ class Handler(BaseHTTPRequestHandler):
         # Avoid logging auth headers/bodies; keep request line only.
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
 
+    def allowed_origin(self) -> str | None:
+        origin = self.headers.get("origin")
+        return origin if origin and origin in ALLOWED_ORIGINS else None
+
+    def send_cors(self) -> None:
+        origin = self.allowed_origin()
+        if origin:
+            self.send_header("access-control-allow-origin", origin)
+            self.send_header("vary", "origin")
+
     def send_json(self, status: int, payload: dict, *, headers: dict[str, str] | None = None):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("content-type", "application/json; charset=utf-8")
         self.send_header("content-length", str(len(body)))
+        self.send_cors()
         for k, v in (headers or {}).items():
             self.send_header(k, v)
         self.end_headers()
@@ -534,8 +556,20 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("content-type", content_type)
         self.send_header("content-length", str(len(body)))
+        self.send_cors()
         self.end_headers()
         self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        if not self.allowed_origin():
+            return self.send_json(403, {"error": "origin not allowed"})
+        self.send_response(204)
+        self.send_cors()
+        self.send_header("access-control-allow-methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("access-control-allow-headers", "authorization, content-type")
+        self.send_header("access-control-max-age", "600")
+        self.send_header("content-length", "0")
+        self.end_headers()
 
     def parse_cookies(self) -> dict[str, str]:
         cookies = {}

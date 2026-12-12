@@ -125,24 +125,26 @@
       <h1>Settings</h1>
       <h2 class="section-h">Ledger sync</h2>
       <div class="card">
-        <p class="sub">Extraction and storage run on your connected server. Sign in once on this device — the app uses a secure same-origin session cookie instead of making you handle the server token.</p>
+        <p class="sub" id="sync-blurb">Extraction and storage run on your connected server. Sign in once on this device — the app uses a secure same-origin session cookie instead of making you handle the server token.</p>
         <label class="full">Server URL <span>https://…/api</span>
-          <input id="set-server" type="url" autocomplete="off" placeholder="https://receipts.circuitandsoil.au/api" />
+          <input id="set-server" type="url" autocomplete="off" placeholder="https://receipts.example.com/api" />
         </label>
-        <label class="full">Username
-          <input id="set-username" type="text" autocomplete="username" placeholder="sharma" />
-        </label>
-        <label class="full">Password
-          <input id="set-password" type="password" autocomplete="current-password" placeholder="your receipts password" />
-        </label>
-        <div class="row">
-          <button class="btn" id="btn-login-server">Sign in &amp; sync</button>
-          <button class="btn ghost" id="btn-logout-server">Sign out</button>
+        <div id="sync-login">
+          <label class="full">Username
+            <input id="set-username" type="text" autocomplete="username" placeholder="your username" />
+          </label>
+          <label class="full">Password
+            <input id="set-password" type="password" autocomplete="current-password" placeholder="your receipts password" />
+          </label>
+          <div class="row">
+            <button class="btn" id="btn-login-server">Sign in &amp; sync</button>
+            <button class="btn ghost" id="btn-logout-server">Sign out</button>
+          </div>
+          <p class="result" id="login-status" aria-live="polite"></p>
         </div>
-        <p class="result" id="login-status" aria-live="polite"></p>
-        <details>
-          <summary>Advanced: bearer token fallback</summary>
-          <p class="sub">Only use this if session sign-in is unavailable. Normal phone sync should not need this.</p>
+        <details id="token-advanced">
+          <summary id="token-summary">Advanced: bearer token fallback</summary>
+          <p class="sub" id="token-blurb">Only use this if session sign-in is unavailable. Normal phone sync should not need this.</p>
           <label class="full">Server token
             <input id="set-token" type="password" autocomplete="off" placeholder="paste the bearer token" />
           </label>
@@ -182,6 +184,15 @@
         </div>
       </div>
       <p class="clause">Receipts are cached in this browser and kept in sync with your connected server — receipts captured elsewhere (Discord, iCloud) appear here after a sync.</p>
+      <h2 class="section-h">About</h2>
+      <div class="card">
+        <p class="sub">ReceiptWise <span id="about-version">1.0</span></p>
+        <div class="row">
+          <a class="btn ghost" href="privacy.html">Privacy policy</a>
+          <a class="btn ghost" href="support.html">Support</a>
+        </div>
+        <p class="clause">Review AI-extracted amounts before lodging.</p>
+      </div>
       <div id="partner-settings"></div>
     </section>
   </main>
@@ -199,7 +210,7 @@
           <input id="d-merchant" type="text" readonly tabindex="-1" />
         </label>
         <label>Date
-          <input id="d-date" type="date" disabled />
+          <input id="d-date" type="text" readonly tabindex="-1" />
         </label>
         <label>Total
           <input id="d-total" type="text" inputmode="decimal" readonly tabindex="-1" />

@@ -19,6 +19,8 @@ const OUT = path.join(ROOT, 'www');
 
 const FILES = [
   'index.html',
+  'privacy.html',
+  'support.html',
   'styles.css',
   'sync.js',
   'partner.js',
