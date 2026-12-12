@@ -9,7 +9,7 @@ with them.
 The repo doubles as a plugin marketplace (`.agents/plugins/marketplace.json`):
 
 ```sh
-codex plugin marketplace add sharma64/sparkkit
+codex plugin marketplace add sharma64/receiptwise
 codex plugin add receiptwise@sparkkit
 ```
 

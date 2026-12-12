@@ -51,7 +51,7 @@ It also ships two ways beyond the web app:
   the line-item review and totals tooling over MCP:
 
   ```sh
-  codex plugin marketplace add sharma64/sparkkit
+  codex plugin marketplace add sharma64/receiptwise
   codex plugin add receiptwise@sparkkit
   ```
 

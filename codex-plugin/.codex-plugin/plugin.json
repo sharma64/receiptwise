@@ -11,7 +11,7 @@
     "longDescription": "Connects an agent to a sparkkit-receipts server: list receipts, work through the line items that still need a category, exclude junk lines from totals, and pull spend and GST by month or financial year. Amounts are never edited and nothing can be deleted through this plugin.",
     "developerName": "Coastline Assistants",
     "category": "productivity",
-    "websiteURL": "https://github.com/sharma64/sparkkit",
+    "websiteURL": "https://github.com/sharma64/receiptwise",
     "privacyPolicyURL": "https://receipts.circuitandsoil.au/privacy.html",
     "defaultPrompt": [
       "What receipt line items still need a category?",
