@@ -15,6 +15,17 @@ framework, no backend dependencies beyond the receipts API**:
   `contract.py`, CLI in `receipt_cli.py`). Docs: `receipts/SERVER_API.md`,
   `receipts/CHAT_INTAKE.md`.
 
+Two things are built from that web app rather than served as-is, and both
+are additive — the PWA still ships with no build step:
+
+- `ios/` — a Capacitor shell around `/receipts/`, published as **ReceiptWise**.
+  `npm run sync:ios` stages `www/` (allowlist in `scripts/stage-www.js`) and
+  syncs. Submission runbook, listing copy and reviewer notes:
+  `deploy/APPSTORE.md`. Archiving needs a Mac.
+- `codex-plugin/` — a Codex plugin: an MCP server over the receipts API plus
+  the review skills. The repo doubles as its marketplace
+  (`.agents/plugins/marketplace.json`). See `codex-plugin/README.md`.
+
 ## Receipts architecture
 
 The PWA is primarily a sync client. `Settings → Ledger sync` (Server URL +
@@ -81,6 +92,23 @@ is an offline cache that reconciles on sync. Deployment: `deploy/DEPLOY.md`.
   lodging."
 - `main` is protected (no force pushes, no deletion). Work on branches,
   merge via PR.
+- The iOS build is iPhone-only and portrait-only. Re-enabling iPad
+  (`TARGETED_DEVICE_FAMILY`) makes a 13-inch screenshot set compulsory.
+- The native shell reaches the server cross-origin from
+  `capacitor://localhost`, so `SPARKKIT_RECEIPTS_ALLOWED_ORIGINS` has to
+  include it and native auth is bearer-token only — a cookie is never sent.
+
+## Codex plugin
+
+`codex-plugin/` is a client of the receipts API, nothing more: every tool is
+one HTTP call, no shell, no subprocess, no wrapper invoked by path. It is
+deliberately missing a delete tool (of a receipt or an item) and any way to
+edit an amount — the same guardrails that apply to Ledger apply to any agent
+that installs this. Keep its `CATEGORIES` in step with `contract.py`.
+
+The MCP server writes JSON-RPC frames to stdout, so nothing it imports may
+print there. That is why it talks HTTP rather than importing `server.py` or
+`receipt_items.py`.
 
 ## Verifying changes
 
@@ -89,3 +117,11 @@ is an offline cache that reconciles on sync. Deployment: `deploy/DEPLOY.md`.
 - PWA: `python3 -m http.server` from the repo root, exercise scan/list/
   items/sync manually. Bump the `CACHE` version in `sw.js` whenever
   app-shell files change.
+- `npm test` covers the calculators, the sync revision rules, the partner
+  slot and the Codex plugin manifest. The plugin test mirrors Codex's own
+  loader rules, which drop a bad manifest path with nothing but a log line.
+- Codex plugin, end to end: start a server, then pipe JSON-RPC at it from
+  `codex-plugin/` (`codex-plugin/README.md` has the one-liner).
+- Demo data for screenshots or a reviewer's server:
+  `node scripts/demo-seed.js <url> <token>`. Re-running it updates the same
+  twelve receipts rather than adding more.

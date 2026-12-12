@@ -194,11 +194,15 @@ async function api(path, { method = 'GET', body } = {}) {
   return text ? JSON.parse(text) : null;
 }
 
+// Stable ids, so re-running the seed updates the same twelve receipts rather
+// than adding twelve more.
+const demoId = (index) => `demo-0000-0000-0000-${String(index + 1).padStart(12, '0')}`;
+
 (async () => {
-  for (const r of RECEIPTS) {
+  for (const [index, r] of RECEIPTS.entries()) {
     await api('/receipts/upsert', {
       method: 'POST',
-      body: { ...r, is_receipt: true, currency: 'AUD', thumb: docket(r) },
+      body: { ...r, id: demoId(index), is_receipt: true, currency: 'AUD', thumb: docket(r) },
     });
   }
   console.log(`Seeded ${RECEIPTS.length} receipts.`);

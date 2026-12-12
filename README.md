@@ -38,11 +38,27 @@ Installable to a phone home screen and works offline (service worker caches the 
 Receipt capture lives in its own workspace: [`receipts/`](receipts/README.md) and
 is branded **ReceiptWise**.
 Photograph a receipt, Claude extracts the details (merchant, date, total, GST,
-category), and everything is stored on-device with monthly totals and CSV export.
+category, and every line item), and it syncs to the server you connect it to,
+with monthly totals and CSV export.
+
+It also ships two ways beyond the web app:
+
+- **iOS** — a Capacitor shell in [`ios/`](ios/). `npm run sync:ios` stages and
+  syncs it; archiving and uploading need a Mac. The submission package —
+  runbook, listing copy, App Privacy answers, reviewer notes — is in
+  [`deploy/APPSTORE.md`](deploy/APPSTORE.md), with screenshots in `store/`.
+- **Codex plugin** — [`codex-plugin/`](codex-plugin/README.md) gives an agent
+  the line-item review and totals tooling over MCP:
+
+  ```sh
+  codex plugin marketplace add sharma64/sparkkit
+  codex plugin add receiptwise@sparkkit
+  ```
 
 ## Roadmap
 
 - Source-backed regulations lookup with edition, jurisdiction and review dates.
 - Worked examples and saved calculator history.
 - Max-demand calculator and cable current-capacity tables (needs verified AS/NZS 3008 / 3000 table data).
-- Native wrapper once the web version feels right.
+- Unify the naming: the app says ReceiptWise, the server still says SparkKit
+  Receipts.

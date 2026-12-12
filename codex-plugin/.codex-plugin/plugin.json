@@ -1,0 +1,22 @@
+{
+  "name": "receiptwise",
+  "version": "0.1.0",
+  "description": "Review, categorise and total receipt line items held by a sparkkit-receipts server.",
+  "keywords": ["receipts", "bookkeeping", "expenses", "gst", "bas", "australia"],
+  "skills": "./skills",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "ReceiptWise",
+    "shortDescription": "Bookkeeping over a sparkkit-receipts store.",
+    "longDescription": "Connects an agent to a sparkkit-receipts server: list receipts, work through the line items that still need a category, exclude junk lines from totals, and pull spend and GST by month or financial year. Amounts are never edited and nothing can be deleted through this plugin.",
+    "developerName": "Coastline Assistants",
+    "category": "productivity",
+    "websiteURL": "https://github.com/sharma64/sparkkit",
+    "privacyPolicyURL": "https://receipts.circuitandsoil.au/privacy.html",
+    "defaultPrompt": [
+      "What receipt line items still need a category?",
+      "Summarise this month's spend and GST by category.",
+      "Go through the uncategorised items and tell me which ones you'd file where."
+    ]
+  }
+}
