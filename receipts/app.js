@@ -906,6 +906,7 @@ function itemsCSV(rows) {
 
 $('btn-export-items').addEventListener('click', () => {
   if (!itemView.length) return alert('Nothing to export.');
+  showPartnerPrompt('partner-export-items');
   const blob = new Blob(['\uFEFF' + itemsCSV(itemView)], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -914,12 +915,56 @@ $('btn-export-items').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
 
-$('btn-export').addEventListener('click', () =>
-  downloadCSV(currentView, `receipts-${new Date().toISOString().slice(0, 10)}.csv`));
+$('btn-export').addEventListener('click', () => {
+  if (!currentView.length) return alert('Nothing to export.');
+  downloadCSV(currentView, `receipts-${new Date().toISOString().slice(0, 10)}.csv`);
+  showPartnerPrompt('partner-export-list');
+});
 $('btn-export-all').addEventListener('click', async () => {
   await refreshCache();
   downloadCSV(cache, `receipts-all-${new Date().toISOString().slice(0, 10)}.csv`);
 });
+
+// ---- partner slot ----------------------------------------------------
+// Advertising for whoever is in receipts/partner.js, or nothing at all when
+// that slot is empty (white-label builds). Always labelled, always a plain
+// link out — no receipt data leaves the app through here.
+const PARTNER_DISMISSED = 'receipts.partnerPromptDismissed';
+
+function renderPartnerCard() {
+  const el = $('partner-settings');
+  const p = window.ReceiptWisePartner?.partner();
+  const href = window.ReceiptWisePartner?.linkFor('settings');
+  if (!el || !p || !href) return;
+  el.innerHTML = `
+    <section class="ad-card">
+      <span class="ad-label">Advertisement</span>
+      <h3>${esc(p.heading)}</h3>
+      <p>${esc(p.blurb)}</p>
+      <a class="ad-cta" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(p.cta)} →</a>
+      <p class="ad-fine">${esc(p.disclosure)}</p>
+    </section>`;
+}
+
+// Shown once after an export — the moment the admin pile is actually in hand.
+// Dismissing it is remembered on the device.
+function showPartnerPrompt(containerId) {
+  const el = $(containerId);
+  const p = window.ReceiptWisePartner?.partner();
+  const href = window.ReceiptWisePartner?.linkFor(containerId.replace('partner-', ''));
+  if (!el || !p || !href) return;
+  try { if (localStorage.getItem(PARTNER_DISMISSED)) return; } catch { /* private mode */ }
+  el.innerHTML = `
+    <div class="ad-inline">
+      <span><span class="ad-label">Advertisement</span>${esc(p.exportPrompt)}
+        <a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(p.cta)} →</a></span>
+      <button class="ad-dismiss" type="button" aria-label="Dismiss">✕</button>
+    </div>`;
+  el.querySelector('.ad-dismiss').addEventListener('click', () => {
+    el.innerHTML = '';
+    try { localStorage.setItem(PARTNER_DISMISSED, '1'); } catch { /* private mode */ }
+  });
+}
 
 // ---- danger zone ----------------------------------------------------
 $('btn-wipe').addEventListener('click', async () => {
@@ -937,6 +982,7 @@ openDB().then(() => {
   $('set-key').value = getKey();
   refreshServerUi();
   refreshLoginState();
+  renderPartnerCard();
   if (getServer()) {
     syncNow().then(() => { if (!$('list').hidden) renderList(); }).catch(() => {});
   }

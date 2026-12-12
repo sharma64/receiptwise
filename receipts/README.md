@@ -48,6 +48,14 @@ fallback key is saved — see below).
   edited and items are never deleted, so the stored record keeps matching the
   docket. Shape and rules: [`items.py`](items.py), [`ITEMS.md`](ITEMS.md).
 
+## Partner slot
+
+`partner.js` holds a single build-time advertising slot: a Settings card and a
+one-off prompt after a CSV export, both plain links out with `utm_source`
+attribution. Sharma's build points it at Coastline Assistants (enquiry and
+admin handling for local trades). Set `PARTNER = null` for a white-label build
+and every surface disappears. No receipt data is sent to a partner.
+
 ## Run it
 
 From the repo root, serve the static app and a local API:

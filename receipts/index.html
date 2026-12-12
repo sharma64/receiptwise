@@ -58,6 +58,7 @@
       <div class="row">
         <button class="btn" id="btn-export">⬇ Export CSV (current view)</button>
       </div>
+      <div id="partner-export-list"></div>
     </section>
 
     <!-- ITEMS -->
@@ -96,6 +97,7 @@
       <div class="row">
         <button class="btn" id="btn-export-items">⬇ Export items CSV (current view)</button>
       </div>
+      <div id="partner-export-items"></div>
       <p class="clause">An item with no category of its own follows its receipt — shown in brackets. Junk lines (loyalty, subtotals) are ignored rather than deleted, so the record still matches the docket.</p>
     </section>
 
@@ -180,6 +182,7 @@
         </div>
       </div>
       <p class="clause">Receipts are cached in this browser and kept in sync with your connected server — receipts captured elsewhere (Discord, iCloud) appear here after a sync.</p>
+      <div id="partner-settings"></div>
     </section>
   </main>
 
@@ -261,6 +264,7 @@
   <p class="disclaimer">Extraction is AI-assisted — review amounts before relying on them for tax or invoicing.</p>
 
   <script src="sync.js"></script>
+  <script src="partner.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

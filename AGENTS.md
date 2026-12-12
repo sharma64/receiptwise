@@ -65,6 +65,12 @@ is an offline cache that reconciles on sync. Deployment: `deploy/DEPLOY.md`.
   `server.py`. `app.js` has its own `CATEGORIES` copy for UI dropdowns —
   keep the two lists in sync. Null over guessing, gate on `is_receipt`,
   AUD/GST context.
+- Partner/advertising surfaces live in one place: `receipts/partner.js`. The
+  app must stay shippable with an empty slot (`PARTNER = null` → no markup, no
+  link, no stored state), because it is still handed to clients who point it
+  at their own agent. Surfaces are labelled "Advertisement", disclose the
+  shared ownership, and are plain links out — no receipt data is ever sent to
+  a partner. Sharma's build points the slot at Coastline Assistants.
 - Never commit: the SQLite DB, tokens/keys, downloaded receipt images.
 - Deletion of receipt records always requires Sharma's explicit approval,
   one receipt at a time (see the safe-delete wrappers).
