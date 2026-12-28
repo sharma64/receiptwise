@@ -1,6 +1,6 @@
 # SparkKit — agent brief
 
-Primary maintainer-agent: **Ledger** (OpenClaw finance agent on forgevps).
+Primary maintainer-agent: **Ledger** (OpenClaw finance agent, running locally on Sharma's Mac).
 Owner: Sharma (sharma64). This file is the standing context for any agent
 working in this repo.
 
@@ -39,32 +39,29 @@ used only when the server's extract endpoint fails (direct browser call).
 
 Server-side extraction (`POST /receipts/extract`) picks its backend
 automatically: the **openclaw CLI** when installed (`capability model run`
-— rides the box's agent/model account, no API key; this is how forgevps
-runs) with `ANTHROPIC_API_KEY` as the alternative. See
+— rides the box's agent/model account, no API key), else
+`ANTHROPIC_API_KEY`, which is how coastline-server runs. See
 `receipts/SERVER_API.md` for the env knobs.
 
 Two intake paths, one store, for Sharma's own deployment:
 
 1. **Phone PWA** (https://receipts.circuitandsoil.au) — Scan uploads photos
-   to `POST /api/receipts/extract`; extraction runs server-side via
-   OpenClaw. Scanning is disabled (with a prompt to configure Settings)
-   until a server is connected or a fallback key is saved.
-2. **Ledger chat intake** — Discord photos / iCloud shared links, extracted
-   server-side, saved via the wrappers in
-   `~/.openclaw/workspace-ledger/bin/` (runbook:
-   `~/.openclaw/workspace-ledger/RECEIPTS.md`).
+   to `POST /api/receipts/extract`; extraction runs on the server. Scanning is
+   disabled (with a prompt to configure Settings) until a server is connected
+   or a fallback key is saved.
+2. **Ledger chat intake** — Ledger reads the photo itself and files it with
+   the `receipt_add` tool in `codex-plugin/`, over HTTPS.
 
 Line items live inside each receipt record (`items_json`), not in a
 separate table: shape, notes-backfill and review rules in `receipts/items.py`,
 runbook in `receipts/ITEMS.md`. Items are addressed as
 `<receipt-id>:<item-id>`; an item with no category of its own follows its
-receipt. Ledger's wrapper is `~/.openclaw/workspace-ledger/bin/receipt-items`
-(argv only — no shell, pipes or heredocs), backed by
-`receipts/receipt_items.py`.
+receipt. Ledger edits them through `codex-plugin/`; `receipts/receipt_items.py`
+does the same by path (argv only — no shell, pipes or heredocs) on a machine
+that holds the database file.
 
-Source of truth: SQLite DB shared by both paths (path in
-`/etc/sparkkit-receipts.env`; currently inside Ledger's clone at
-`~/.openclaw/workspace/_external/sparkkit/receipts/`). The PWA's IndexedDB
+Source of truth: the SQLite DB on coastline-server (path in
+`/etc/sparkkit-receipts.env`), copied to the Mac nightly. The PWA's IndexedDB
 is an offline cache that reconciles on sync. Deployment: `deploy/DEPLOY.md`.
 
 ## Conventions & guardrails

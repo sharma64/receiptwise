@@ -24,6 +24,7 @@ Speaks JSON-RPC 2.0 over stdio, newline-delimited. Nothing but protocol
 frames may ever be written to stdout; diagnostics go to stderr.
 """
 
+import datetime
 import json
 import os
 import sys
@@ -154,6 +155,39 @@ def tool_receipts_list(args: dict) -> str:
     if len(shown) < len(records):
         head += f" (showing the {len(shown)} most recent)"
     return "\n".join([head, ""] + [receipt_line(r) for r in shown]) if shown else head
+
+
+def tool_receipt_add(args: dict) -> str:
+    """File one new receipt. Never takes an id, so it can't overwrite one."""
+    merchant = (args.get("merchant") or "").strip()
+    if not merchant:
+        raise ApiError("merchant cannot be empty")
+    date = args.get("date") or None
+    if date:
+        try:
+            datetime.date.fromisoformat(date)
+        except (TypeError, ValueError):
+            raise ApiError(f"date must be a real YYYY-MM-DD date, not {date!r}") from None
+    for field in ("total", "gst"):
+        value = args.get(field)
+        if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))):
+            raise ApiError(f"{field} must be a number, or left out if unreadable")
+    total = args.get("total")
+    if not args.get("allow_duplicate"):
+        same_day = call("/receipts", {"from": date, "to": date} if date else None)["receipts"]
+        for r in same_day:
+            if (r.get("date") == date and r.get("total") == total
+                    and (r.get("merchant") or "").strip().lower() == merchant.lower()):
+                raise ApiError("nothing saved, this looks like one already filed:\n" + receipt_line(r)
+                               + "\nIf it really is a second docket, call again with allow_duplicate=true.")
+    saved = call("/receipts/upsert", payload={
+        "merchant": merchant, "date": date, "total": total, "gst": args.get("gst"),
+        "currency": args.get("currency") or "AUD",
+        "category": check_category(args.get("category") or "Other"),
+        "payment_method": args.get("payment_method"),
+        "items": args.get("items") or [], "notes": args.get("notes"),
+    })["receipt"]
+    return f"Saved: {receipt_line(saved)}\n    {plural(len(saved['items']), 'line item')}\n\n{REVIEW_NOTE}"
 
 
 def tool_receipts_summary(args: dict) -> str:
@@ -307,6 +341,30 @@ TOOLS = [
                    "category": {"type": "string", "enum": CATEGORIES},
                    "merchant": {"type": "string"},
                    "limit": {"type": "integer", "description": "Default 25."}},
+    },
+    {
+        "name": "receipt_add",
+        "description": "File one new receipt read from a photo or typed out by the owner. Leave out "
+                       "anything unreadable rather than guessing, and never call this for an image "
+                       "that isn't a receipt. Refuses a receipt that matches one already filed.",
+        "handler": tool_receipt_add,
+        "schema": {"merchant": {"type": "string"},
+                   "date": {"type": "string", "description": "Purchase date, YYYY-MM-DD."},
+                   "total": {"type": "number", "description": "Grand total paid. Negative for a refund."},
+                   "gst": {"type": "number", "description": "GST if printed."},
+                   "currency": {"type": "string", "description": "ISO 4217 code. Default AUD."},
+                   "category": {"type": "string", "enum": CATEGORIES},
+                   "payment_method": {"type": "string"},
+                   "items": {"type": "array", "description": "Line items as printed.", "items": {
+                       "type": "object",
+                       "properties": {"description": {"type": "string"},
+                                      "amount": {"type": ["number", "null"]},
+                                      "qty": {"type": ["number", "null"]}},
+                       "required": ["description"],
+                       "additionalProperties": False}},
+                   "notes": {"type": "string", "description": "Anything unclear or worth flagging."},
+                   "allow_duplicate": {"type": "boolean", "description": "Only once the owner confirms it is a separate purchase."}},
+        "required": ["merchant", "category"],
     },
     {
         "name": "receipts_summary",

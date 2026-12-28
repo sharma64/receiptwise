@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Store the Anthropic API key used to read receipt photos. Prompts for it, so
+# it never lands in shell history. Run as: sudo receipts-set-key
+set -euo pipefail
+ENV_FILE=/etc/sparkkit-receipts.env
+read -rsp 'Paste the Anthropic API key, then press Enter: ' key; echo
+[[ $key =~ ^sk-ant-[A-Za-z0-9_-]+$ ]] || { echo "That doesn't look like an Anthropic key. Nothing changed."; exit 1; }
+umask 077
+tmp=$(mktemp "$ENV_FILE.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+grep -v '^ANTHROPIC_API_KEY=' "$ENV_FILE" > "$tmp"
+printf 'ANTHROPIC_API_KEY=%s\n' "$key" >> "$tmp"
+mv "$tmp" "$ENV_FILE"
+systemctl restart sparkkit-receipts
+echo "Saved. Photo scanning is on."

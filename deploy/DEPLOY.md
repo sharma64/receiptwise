@@ -1,38 +1,39 @@
-# Deploying SparkKit Receipts on forgevps
+# Deploying SparkKit Receipts on coastline-server
 
 The receipts app is served at **https://receipts.circuitandsoil.au** — Caddy
 serves the PWA from `/srv/sparkkit/receipts` and proxies `/api/*` to the
-receipts API (`server.py`) on `127.0.0.1:8787`.
+receipts API (`server.py`) on `127.0.0.1:8787`, which runs as its own
+unprivileged `receipts` account.
 
 ## First-time setup
 
-1. DNS: add an `A` record `receipts.circuitandsoil.au → 5.223.55.146`.
-2. On forgevps: `sudo bash deploy/install.sh` — clones/updates `/srv/sparkkit`,
-   writes `/etc/sparkkit-receipts.env` (generates the bearer token, printed at
-   the end), installs + starts the `sparkkit-receipts` systemd unit, appends
-   the Caddy vhost, and reloads Caddy.
-3. Extraction backend: nothing to configure on forgevps — the `openclaw`
-   CLI is installed, so phone scans ride the box's existing agent/model
-   account (no API key). On a box without OpenClaw, either set
-   `ANTHROPIC_API_KEY=sk-ant-...` in `/etc/sparkkit-receipts.env` and
-   `sudo systemctl restart sparkkit-receipts`, or leave it and give the
-   phone a fallback key (Settings → Advanced). See
-   `receipts/SERVER_API.md` → `POST /receipts/extract`.
-4. On the phone: open the site, Settings → Ledger sync, URL
-   `https://receipts.circuitandsoil.au/api`, paste the token, Save & sync.
-   No API key is needed on the phone — extraction runs on the server.
+1. DNS: an `A` record for `receipts.circuitandsoil.au` pointing at the server.
+2. On the server: `sudo bash deploy/install.sh` — clones/updates
+   `/srv/sparkkit`, writes `/etc/sparkkit-receipts.env` (with a generated
+   bearer token), starts the `sparkkit-receipts` systemd unit and adds the
+   Caddy site.
+3. Photo reading: there is no OpenClaw on this server, so it needs an
+   Anthropic API key: `sudo receipts-set-key` prompts for it.
+4. On the phone: open the site, Settings → Advanced: bearer token fallback,
+   URL `https://receipts.circuitandsoil.au/api`, paste the token, Save & sync.
+   The token is the `SPARKKIT_RECEIPTS_TOKEN` line in the env file. Password
+   sign-in is off: the login endpoint has no limit on guesses.
 
 ## Updating
 
-- App/API code: `git -C /srv/sparkkit pull` then
-  `sudo systemctl restart sparkkit-receipts` (only needed for `server.py`
-  changes; static files are picked up immediately).
+`sudo git -C /srv/sparkkit pull --ff-only`, then
+`sudo systemctl restart sparkkit-receipts` (only needed for Python changes).
 
 ## Data
 
-- Source of truth: SQLite at
-  `/home/sharma/.openclaw/workspace/_external/sparkkit/receipts/receipts.sqlite3`
-  — shared between the API service and Ledger's CLI wrappers
-  (`~/.openclaw/workspace-ledger/bin/`). WAL mode; multi-process safe.
-- Never commit the DB or the token. Backups: copy the sqlite3 file (plus
-  `-wal`/`-shm` siblings) or use `GET /api/receipts/export.csv`.
+- Source of truth: `/var/lib/sparkkit-receipts/receipts.sqlite3` on the server.
+- Ledger reaches it over HTTP through `codex-plugin/`, never as a file. The
+  by-path wrappers in `receipts/` only work on the machine holding the database.
+- Backup: `deploy/pull-backup.sh`, installed on the Mac as
+  `~/receipts-backups/pull_backup.sh` and run nightly at 21:50 by launchd
+  (`au.circuitandsoil.receipts-backup`). It checks each copy, keeps 60, and
+  shows a notification if a run fails or the receipt count drops.
+- Restore: stop the service, copy a backup over `receipts.sqlite3`, remove its
+  `-wal`/`-shm` siblings, `chown receipts:receipts`, start the service.
+- Loading an old CSV export: `scripts/import-export-csv.py`, safe to re-run.
+- Never commit the database or the token.

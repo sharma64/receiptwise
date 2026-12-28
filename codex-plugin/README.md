@@ -34,6 +34,9 @@ deployed per `deploy/DEPLOY.md`) and these in the environment Codex runs in:
 `.mcp.json` declares those as `env_vars`, so Codex forwards them from your
 own environment rather than storing a token in the repo.
 
+On a Mac with Python from python.org, https URLs can fail with
+`CERTIFICATE_VERIFY_FAILED`. Set `SSL_CERT_FILE=/etc/ssl/cert.pem` as well.
+
 Check it from a shell before blaming the plugin:
 
 ```sh
@@ -46,6 +49,7 @@ curl -s -H "authorization: Bearer $SPARKKIT_RECEIPTS_TOKEN" \
 | Tool | |
 | --- | --- |
 | `receipts_list` | receipts, newest first, with their ids |
+| `receipt_add` | file one new receipt; refuses one that matches a receipt already filed |
 | `receipts_summary` | spend and GST by category and month |
 | `items_review` | what needs a human: no category of its own, or no amount read |
 | `items_list` | line items, each with its `<receipt-id>:<item-id>` ref |
@@ -65,8 +69,8 @@ rather than removed, and amounts stay as extracted so a record still matches
 the docket it came from. Nothing here spawns a shell or a subprocess either —
 every tool is one HTTP call.
 
-Scanning is not here. Intake runs through the phone app or the chat path
-(`receipts/CHAT_INTAKE.md`); this plugin is for what happens afterwards.
+Reading the photo is not here either: the agent does that itself, then files what
+it read with `receipt_add`. That tool takes no id, so it can only add.
 
 ## Layout
 
