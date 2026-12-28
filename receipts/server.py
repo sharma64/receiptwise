@@ -37,6 +37,7 @@ import tempfile
 import urllib.error
 import urllib.request
 import uuid
+from collections import Counter
 from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -447,13 +448,18 @@ def backfill_notes(*, apply: bool = False, receipt_id: str | None = None,
         if not found:
             continue
         existing = items.normalise_items(record["items"])
-        seen = {items.match_key(i) for i in existing}
+        # Note lines legitimately repeat: two of the same thing on one docket
+        # is two lines, not a typo. Skip a found item only while an unmatched
+        # stored one accounts for it, so re-running stays idempotent without
+        # collapsing genuine repeats — which --strip-notes would make
+        # unrecoverable.
+        stored = Counter(items.match_key(i) for i in existing)
         added = []
         for item in found:
             key = items.match_key(item)
-            if key in seen:
+            if stored[key]:
+                stored[key] -= 1
                 continue
-            seen.add(key)
             added.append(item)
         notes_after = remaining if strip_notes else record["notes"]
         if not added and notes_after == record["notes"]:
