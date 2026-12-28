@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>ReceiptWise — recover local data</title>
+<!--
+  Read-only rescue page. Serve this at the SAME hostname the app always used:
+  browsers wall a site's storage off per origin, so from any other address this
+  page sees nothing, however identical it looks.
+
+  It never writes, never deletes, and never touches the network. It is
+  deliberately standalone — no app.js, so none of the sync code exists here and
+  nothing can reconcile against a server.
+-->
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+         margin: 0 auto; padding: 20px; max-width: 34rem; }
+  h1 { font-size: 1.3rem; margin: 0 0 .25rem; }
+  .sub { opacity: .7; margin: 0 0 1.5rem; font-size: .9rem; }
+  .card { border: 1px solid currentColor; border-radius: 10px; padding: 16px;
+          margin-bottom: 16px; }
+  .found { font-size: 1.1rem; font-weight: 600; margin: 0 0 .5rem; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+  dt { opacity: .7; } dd { margin: 0; font-variant-numeric: tabular-nums; }
+  button { font: inherit; padding: 10px 14px; margin: 4px 4px 4px 0;
+           border-radius: 8px; border: 1px solid currentColor;
+           background: transparent; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  .bad { color: #b00020; } .ok { color: #0a7d32; }
+  code { font-size: .85em; opacity: .8; word-break: break-all; }
+  textarea { width: 100%; height: 9rem; margin-top: 10px; font-size: .75rem;
+             font-family: ui-monospace, monospace; }
+  .note { font-size: .85rem; opacity: .75; }
+</style>
+
+<h1>Recover ReceiptWise data</h1>
+<p class="sub">Reads this device's local copy. Nothing is written, deleted or sent anywhere.</p>
+
+<div class="card" id="status-card">
+  <p class="found" id="status">Checking…</p>
+  <div id="detail"></div>
+</div>
+
+<div class="card" id="actions" hidden>
+  <p class="note">The JSON keeps everything, docket photos included — it is the
+    only complete copy. The CSVs are easier to read but drop the photos.</p>
+  <button id="dl-json">Download everything (JSON)</button>
+  <button id="dl-json-light">JSON without photos</button>
+  <br />
+  <button id="dl-receipts">Receipts CSV</button>
+  <button id="dl-items">Items CSV</button>
+  <br />
+  <button id="show-json">Show JSON on screen</button>
+  <p class="note" id="dl-note"></p>
+  <textarea id="dump" hidden readonly></textarea>
+</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const DB_NAME = 'sparkkit-receipts';
+const STORE = 'receipts';
+let all = [];
+
+const esc = (s) => String(s ?? '');
+const cell = (v) => '"' + esc(v).replace(/"/g, '""') + '"';
+
+// Same columns the app's own exports produce, so the output is interchangeable.
+function receiptsCSV(rows) {
+  const cols = ['date', 'merchant', 'category', 'total', 'gst', 'currency',
+    'payment_method', 'items', 'notes'];
+  const lines = [cols.join(',')];
+  for (const r of rows) {
+    const items = (r.items || [])
+      .map((i) => (i.amount != null ? `${i.description} (${i.amount})` : i.description))
+      .join('; ');
+    lines.push([r.date, r.merchant, r.category, r.total, r.gst, r.currency,
+      r.payment_method, items, r.notes].map(cell).join(','));
+  }
+  return lines.join('\r\n');
+}
+
+function itemsCSV(rows) {
+  const cols = ['date', 'merchant', 'description', 'qty', 'amount', 'currency',
+    'item_category', 'receipt_category', 'excluded', 'source', 'receipt_id', 'item_id'];
+  const lines = [cols.join(',')];
+  for (const r of rows) {
+    for (const i of (r.items || [])) {
+      lines.push([r.date, r.merchant, i.description, i.qty, i.amount, r.currency,
+        i.category || '', r.category, i.excluded ? 'yes' : '', i.source,
+        r.id, i.id].map(cell).join(','));
+    }
+  }
+  return lines.join('\r\n');
+}
+
+function save(text, name, type) {
+  try {
+    const blob = new Blob([type.startsWith('text/csv') ? '\uFEFF' + text : text], { type });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 10000);
+    $('dl-note').textContent = `Saved ${name} — check the Files app (Downloads).`;
+    $('dl-note').className = 'note ok';
+  } catch (e) {
+    $('dl-note').textContent = `Could not save a file (${e.message}). Use "Show JSON on screen" and copy it.`;
+    $('dl-note').className = 'note bad';
+  }
+}
+
+const stripThumbs = (rows) => rows.map(({ thumb, ...r }) => r);
+
+async function dbExists() {
+  // Avoid creating an empty database just by looking. Where databases() is
+  // unavailable, fall through and report what the open attempt finds.
+  if (!indexedDB.databases) return null;
+  try {
+    return (await indexedDB.databases()).some((d) => d.name === DB_NAME);
+  } catch { return null; }
+}
+
+function openDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(DB_NAME, 1);   // version 1 = the app's, so no upgrade fires
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error || new Error('could not open'));
+    req.onblocked = () => rej(new Error('blocked — close other ReceiptWise tabs'));
+  });
+}
+
+function readAll(conn) {
+  return new Promise((res, rej) => {
+    const q = conn.transaction(STORE, 'readonly').objectStore(STORE).getAll();
+    q.onsuccess = () => res(q.result || []);
+    q.onerror = () => rej(q.error);
+  });
+}
+
+function fail(msg, extra) {
+  $('status').textContent = msg;
+  $('status').className = 'found bad';
+  $('detail').innerHTML = extra || '';
+}
+
+(async () => {
+  $('detail').innerHTML = '<p class="note">Origin: <code>' + esc(location.origin) + '</code></p>';
+
+  if (!('indexedDB' in window)) return fail('This browser has no local database support.');
+
+  if ((await dbExists()) === false) {
+    return fail('No ReceiptWise data stored on this device.',
+      '<p class="note">Nothing exists under <code>' + esc(location.origin) + '</code>. ' +
+      'If the app was used on a different address, open this page there instead — ' +
+      'storage is tied to the exact hostname.</p>');
+  }
+
+  let conn;
+  try { conn = await openDB(); }
+  catch (e) { return fail('Could not open the database: ' + e.message); }
+
+  if (!conn.objectStoreNames.contains(STORE)) {
+    return fail('No receipts stored on this device.',
+      '<p class="note">The database exists but holds no receipt store, which means ' +
+      'it was just created empty by this check rather than left by the app.</p>');
+  }
+
+  try { all = await readAll(conn); }
+  catch (e) { return fail('Could not read the receipts: ' + e.message); }
+
+  if (!all.length) {
+    return fail('The receipt store is empty.',
+      '<p class="note">The database survived but the records are gone.</p>');
+  }
+
+  const dates = all.map((r) => r.date).filter(Boolean).sort();
+  const items = all.reduce((n, r) => n + (r.items || []).length, 0);
+  const photos = all.filter((r) => r.thumb).length;
+  const total = all.reduce((n, r) => n + (Number(r.total) || 0), 0);
+
+  $('status').textContent = `Found ${all.length} receipt${all.length === 1 ? '' : 's'}.`;
+  $('status').className = 'found ok';
+  $('detail').innerHTML =
+    '<dl>' +
+    `<dt>Line items</dt><dd>${items}</dd>` +
+    `<dt>With a photo</dt><dd>${photos}</dd>` +
+    `<dt>Date range</dt><dd>${esc(dates[0] || '?')} to ${esc(dates[dates.length - 1] || '?')}</dd>` +
+    `<dt>Total</dt><dd>${total.toFixed(2)}</dd>` +
+    '</dl>';
+  $('actions').hidden = false;
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  $('dl-json').onclick = () =>
+    save(JSON.stringify(all, null, 2), `receiptwise-backup-${stamp}.json`, 'application/json');
+  $('dl-json-light').onclick = () =>
+    save(JSON.stringify(stripThumbs(all), null, 2), `receiptwise-backup-nophotos-${stamp}.json`, 'application/json');
+  $('dl-receipts').onclick = () =>
+    save(receiptsCSV(all), `receipts-${stamp}.csv`, 'text/csv;charset=utf-8');
+  $('dl-items').onclick = () =>
+    save(itemsCSV(all), `receipt-items-${stamp}.csv`, 'text/csv;charset=utf-8');
+  $('show-json').onclick = () => {
+    const el = $('dump');
+    el.hidden = false;
+    el.value = JSON.stringify(stripThumbs(all), null, 2);
+    el.focus(); el.select();
+    $('dl-note').textContent = 'Photos are left out here so it stays copyable.';
+    $('dl-note').className = 'note';
+  };
+})();
+</script>
