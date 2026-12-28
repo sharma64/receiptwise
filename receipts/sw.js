@@ -1,15 +1,21 @@
 // Offline cache for the app shell (same pattern as the main SparkKit sw.js).
 // Network-first so updates land immediately; cache fallback for offline.
 // API calls to api.anthropic.com are never cached (cross-origin, and POST anyway).
-const CACHE = 'receiptwise-v7';
+const CACHE = 'receiptwise-v11';
 const ASSETS = [
   './',
   './index.html',
+  './privacy.html',
+  './support.html',
   './styles.css',
   './sync.js',
+  './partner.js',
   './app.js',
   './manifest.webmanifest',
   './icons/icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (e) => {

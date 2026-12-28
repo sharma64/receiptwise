@@ -7,7 +7,7 @@
   <title>ReceiptWise</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -58,6 +58,47 @@
       <div class="row">
         <button class="btn" id="btn-export">⬇ Export CSV (current view)</button>
       </div>
+      <div id="partner-export-list"></div>
+    </section>
+
+    <!-- ITEMS -->
+    <section class="screen" id="items" data-screen hidden>
+      <h1>Items</h1>
+      <p class="sub" id="items-count">No items yet.</p>
+      <div class="filters">
+        <input id="iflt-search" type="search" placeholder="Search item, merchant, category…" autocomplete="off" />
+        <div class="grid2">
+          <label>Month
+            <select id="iflt-month"><option value="">All</option></select>
+          </label>
+          <label>Category
+            <select id="iflt-cat"><option value="">All</option></select>
+          </label>
+          <label class="full">Show
+            <select id="iflt-view">
+              <option value="all">Everything counted</option>
+              <option value="review">Needs a category</option>
+              <option value="noamount">No amount read</option>
+              <option value="ignored">Ignored lines</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="card" id="items-bulk" hidden>
+        <label class="full"><span class="bulk-head">Categorise all <b id="bulk-count">0</b> matching items as</span>
+          <select id="bulk-cat"></select>
+        </label>
+        <div class="row">
+          <button class="btn" id="btn-bulk-apply">Apply to these items</button>
+        </div>
+        <p class="result" id="bulk-status" aria-live="polite"></p>
+      </div>
+      <div id="item-list"></div>
+      <div class="row">
+        <button class="btn" id="btn-export-items">⬇ Export items CSV (current view)</button>
+      </div>
+      <div id="partner-export-items"></div>
+      <p class="clause">An item with no category of its own follows its receipt — shown in brackets. Junk lines (loyalty, subtotals) are ignored rather than deleted, so the record still matches the docket.</p>
     </section>
 
     <!-- TOTALS -->
@@ -84,24 +125,26 @@
       <h1>Settings</h1>
       <h2 class="section-h">Ledger sync</h2>
       <div class="card">
-        <p class="sub">Extraction and storage run on your connected server. Sign in once on this device — the app uses a secure same-origin session cookie instead of making you handle the server token.</p>
+        <p class="sub" id="sync-blurb">Extraction and storage run on your connected server. Sign in once on this device — the app uses a secure same-origin session cookie instead of making you handle the server token.</p>
         <label class="full">Server URL <span>https://…/api</span>
-          <input id="set-server" type="url" autocomplete="off" placeholder="https://receipts.circuitandsoil.au/api" />
+          <input id="set-server" type="url" autocomplete="off" placeholder="https://receipts.example.com/api" />
         </label>
-        <label class="full">Username
-          <input id="set-username" type="text" autocomplete="username" placeholder="sharma" />
-        </label>
-        <label class="full">Password
-          <input id="set-password" type="password" autocomplete="current-password" placeholder="your receipts password" />
-        </label>
-        <div class="row">
-          <button class="btn" id="btn-login-server">Sign in &amp; sync</button>
-          <button class="btn ghost" id="btn-logout-server">Sign out</button>
+        <div id="sync-login">
+          <label class="full">Username
+            <input id="set-username" type="text" autocomplete="username" placeholder="your username" />
+          </label>
+          <label class="full">Password
+            <input id="set-password" type="password" autocomplete="current-password" placeholder="your receipts password" />
+          </label>
+          <div class="row">
+            <button class="btn" id="btn-login-server">Sign in &amp; sync</button>
+            <button class="btn ghost" id="btn-logout-server">Sign out</button>
+          </div>
+          <p class="result" id="login-status" aria-live="polite"></p>
         </div>
-        <p class="result" id="login-status" aria-live="polite"></p>
-        <details>
-          <summary>Advanced: bearer token fallback</summary>
-          <p class="sub">Only use this if session sign-in is unavailable. Normal phone sync should not need this.</p>
+        <details id="token-advanced">
+          <summary id="token-summary">Advanced: bearer token fallback</summary>
+          <p class="sub" id="token-blurb">Only use this if session sign-in is unavailable. Normal phone sync should not need this.</p>
           <label class="full">Server token
             <input id="set-token" type="password" autocomplete="off" placeholder="paste the bearer token" />
           </label>
@@ -141,6 +184,16 @@
         </div>
       </div>
       <p class="clause">Receipts are cached in this browser and kept in sync with your connected server — receipts captured elsewhere (Discord, iCloud) appear here after a sync.</p>
+      <h2 class="section-h">About</h2>
+      <div class="card">
+        <p class="sub">ReceiptWise <span id="about-version">1.0</span></p>
+        <div class="row">
+          <a class="btn ghost" href="privacy.html">Privacy policy</a>
+          <a class="btn ghost" href="support.html">Support</a>
+        </div>
+        <p class="clause">Review AI-extracted amounts before lodging.</p>
+      </div>
+      <div id="partner-settings"></div>
     </section>
   </main>
 
@@ -157,7 +210,7 @@
           <input id="d-merchant" type="text" readonly tabindex="-1" />
         </label>
         <label>Date
-          <input id="d-date" type="date" disabled />
+          <input id="d-date" type="text" readonly tabindex="-1" />
         </label>
         <label>Total
           <input id="d-total" type="text" inputmode="decimal" readonly tabindex="-1" />
@@ -183,9 +236,38 @@
     </form>
   </dialog>
 
+  <!-- ITEM DETAIL / EDIT -->
+  <dialog id="item-detail">
+    <form method="dialog" class="detail-card">
+      <div class="detail-head">
+        <h2 class="section-h" id="i-desc" style="margin:0 40px 0 0"></h2>
+        <button type="button" class="close-x" id="i-close" aria-label="Close">✕</button>
+      </div>
+      <p class="sub" id="i-meta"></p>
+      <div class="grid2">
+        <!-- Description and amount are what the docket says; Ledger fixes misreads. -->
+        <label>Amount
+          <input id="i-amount" type="text" readonly tabindex="-1" />
+        </label>
+        <label>Category
+          <select id="i-cat"></select>
+        </label>
+        <label class="full check">
+          <input id="i-ignore" type="checkbox" />
+          <span>Ignore this line — leave it out of item totals</span>
+        </label>
+      </div>
+      <div class="row">
+        <button type="button" class="btn" id="i-save">Save</button>
+        <button type="button" class="btn ghost" id="i-open-receipt">Open receipt</button>
+      </div>
+    </form>
+  </dialog>
+
   <nav class="tabbar">
     <button class="tab active" data-go="scan"><span>📷</span>Scan</button>
     <button class="tab" data-go="list"><span>🧾</span>Receipts</button>
+    <button class="tab" data-go="items"><span>🔎</span>Items</button>
     <button class="tab" data-go="totals"><span>Σ</span>Totals</button>
     <button class="tab" data-go="settings"><span>⚙</span>Settings</button>
   </nav>
@@ -193,6 +275,7 @@
   <p class="disclaimer">Extraction is AI-assisted — review amounts before relying on them for tax or invoicing.</p>
 
   <script src="sync.js"></script>
+  <script src="partner.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

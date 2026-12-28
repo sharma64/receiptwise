@@ -1,0 +1,13 @@
+{
+  "name": "sparkkit",
+  "interface": {
+    "displayName": "SparkKit"
+  },
+  "plugins": [
+    {
+      "name": "receiptwise",
+      "source": "./codex-plugin",
+      "category": "productivity"
+    }
+  ]
+}

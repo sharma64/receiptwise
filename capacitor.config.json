@@ -1,0 +1,9 @@
+{
+  "appId": "au.coastlineassistants.receiptwise",
+  "appName": "ReceiptWise",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#0f1115"
+  }
+}

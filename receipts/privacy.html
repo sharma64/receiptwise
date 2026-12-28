@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1115" />
+  <title>ReceiptWise — Privacy</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="bolt" aria-hidden="true">&#129534;</span>
+      <span>ReceiptWise</span>
+    </div>
+    <span class="region">Privacy</span>
+  </header>
+
+  <main id="app">
+    <section class="screen">
+      <h1>Privacy policy</h1>
+      <p class="sub">Last updated 12 December 2026.</p>
+
+      <div class="card">
+        <p>ReceiptWise photographs receipts, reads the details off them and files
+        them against the server <b>you</b> connect it to. There is no ReceiptWise
+        account, no ReceiptWise cloud and no central database. We do not receive
+        your receipts.</p>
+      </div>
+
+      <h2 class="section-h">What the app holds on your phone</h2>
+      <div class="card">
+        <p>Receipt records (merchant, date, total, GST, category, line items,
+        your notes and a small thumbnail) are cached on the device so the app
+        works offline. The server address, access token and, if you choose to
+        add one, an extraction API key are stored in the app's own storage on
+        the device.</p>
+        <p class="clause">Settings &rarr; Data &rarr; <b>Delete all receipts</b> clears
+        the cache. Deleting the app removes everything the app kept locally.</p>
+      </div>
+
+      <h2 class="section-h">Where a receipt photo goes</h2>
+      <div class="card">
+        <p>When you scan, the photo is downscaled on the phone and sent to the
+        server you configured, over HTTPS. That server reads the receipt and
+        stores the record. Nothing is sent anywhere until you have entered a
+        server.</p>
+        <p>The server reads the photo using an AI model, which means the image
+        is processed by whichever model provider its operator has configured
+        &mdash; typically Anthropic. If you have saved your own extraction API key
+        under Settings &rarr; Advanced, and the server cannot read a photo, the
+        phone sends that one photo directly to Anthropic's API using your key
+        instead. Leave that field empty if you would rather it never happened.</p>
+        <p class="clause">Retention, backups and who else can see the data are
+        decided by whoever operates your server, not by the app.</p>
+      </div>
+
+      <h2 class="section-h">What we do not do</h2>
+      <div class="card">
+        <ul>
+          <li>No analytics, telemetry, crash reporting or advertising SDKs.</li>
+          <li>No tracking across apps or websites, and no device advertising ID.</li>
+          <li>No selling or sharing of your data. We never hold it to begin with.</li>
+          <li>No account, email address or phone number is collected.</li>
+        </ul>
+      </div>
+
+      <h2 class="section-h">Advertising</h2>
+      <div class="card">
+        <p>The app may show a single clearly labelled advertisement for a
+        business under shared ownership with ReceiptWise. It is a plain link:
+        tapping it opens your browser. No receipt data, identifier or usage
+        information is sent to the advertiser, and the advertisement loads no
+        third-party code into the app.</p>
+      </div>
+
+      <h2 class="section-h">Camera and photos</h2>
+      <div class="card">
+        <p>The camera is used only when you tap to photograph a receipt, and the
+        photo library only when you pick an existing photo. The app does not
+        read your library in the background and keeps no copy of the original
+        photo beyond the thumbnail stored with the receipt.</p>
+      </div>
+
+      <h2 class="section-h">Contact</h2>
+      <div class="card">
+        <p>Questions about this policy, or about the data your server holds:
+        <a href="mailto:hello@coastlineassistants.au">hello@coastlineassistants.au</a>.</p>
+      </div>
+
+      <p class="clause">Review AI-extracted amounts before lodging.</p>
+      <p class="clause"><a href="./">&larr; Back to ReceiptWise</a> &middot; <a href="support.html">Support</a></p>
+    </section>
+  </main>
+</body>
+</html>

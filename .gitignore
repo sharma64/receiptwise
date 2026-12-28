@@ -9,3 +9,14 @@ __pycache__/
 *.log
 receipts-export*.csv
 .playwright-cli/
+
+# Native build (Capacitor)
+node_modules/
+www/
+ios/App/App/public/
+ios/App/Pods/
+ios/App/App.xcworkspace/xcuserdata/
+ios/App/App.xcodeproj/xcuserdata/
+DerivedData/
+*.ipa
+*.dSYM.zip

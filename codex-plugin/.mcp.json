@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "sparkkit_receipts": {
+      "command": "python3",
+      "args": ["-I", "server/receipts_mcp.py"],
+      "cwd": ".",
+      "env_vars": ["SPARKKIT_RECEIPTS_URL", "SPARKKIT_RECEIPTS_TOKEN", "SPARKKIT_RECEIPTS_TIMEOUT"]
+    }
+  }
+}
