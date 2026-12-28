@@ -3,13 +3,22 @@ Description=SparkKit Receipts API
 After=network.target
 
 [Service]
-User=sharma
-# openclaw CLI (extraction backend) needs HOME for its ~/.openclaw state
-Environment=HOME=/home/sharma
+# Its own unprivileged account: this is reachable from the internet, and the
+# admin account on the box has passwordless sudo.
+User=receipts
+StateDirectory=sparkkit-receipts
+StateDirectoryMode=0700
+Environment=HOME=/var/lib/sparkkit-receipts
+Environment=PYTHONDONTWRITEBYTECODE=1
 EnvironmentFile=/etc/sparkkit-receipts.env
 ExecStart=/usr/bin/python3 /srv/sparkkit/receipts/server.py
 Restart=on-failure
 RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
 
 [Install]
 WantedBy=multi-user.target
